@@ -1,0 +1,2045 @@
+<!doctype html>
+<html lang="en" data-theme="system">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Fair Share is a group project task splitter. Add teammates and tasks, assign work automatically to the person with the lightest load, and share a receipt-style progress report.">
+<meta name="theme-color" content="#2941bd" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101531" media="(prefers-color-scheme: dark)">
+<title>Fair Share — Group Project Task Splitter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:ital,wght@0,400;0,700;1,400&family=Sora:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#2941bd;
+  --bg-deep:#1f339c;
+  --surface:rgba(255,255,255,0.1);
+  --surface-strong:rgba(255,255,255,0.16);
+  --surface-border:rgba(255,255,255,0.22);
+  --text:#ffffff;
+  --text-muted:rgba(255,255,255,0.82);
+  --paper:#fffdf6;
+  --paper-alt:#f4efe0;
+  --paper-border:rgba(23,26,59,0.2);
+  --ink:#171a3b;
+  --ink-muted:#53587a;
+  --accent:#ffd23f;
+  --accent-hover:#ffdb66;
+  --accent-ink:#171a3b;
+  --bar-track:#e6e1d0;
+  --bar-fill:#2941bd;
+  --ok:#0d7f57;
+  --ok-bg:#e3f5ed;
+  --warn:#946200;
+  --warn-bg:#fff3cd;
+  --danger:#b82635;
+  --danger-bg:#fde8ea;
+  --focus:#ffd23f;
+  --shadow:0 20px 50px rgba(10,16,56,0.28);
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root[data-theme="system"]{
+    --bg:#101531;
+    --bg-deep:#0a0e24;
+    --surface:rgba(255,255,255,0.06);
+    --surface-strong:rgba(255,255,255,0.11);
+    --surface-border:rgba(255,255,255,0.14);
+    --text:#f2f4ff;
+    --text-muted:rgba(242,244,255,0.74);
+    --paper:#1b2040;
+    --paper-alt:#242a50;
+    --paper-border:rgba(238,241,255,0.18);
+    --ink:#eef1ff;
+    --ink-muted:#a9b0d6;
+    --bar-track:#2d345e;
+    --bar-fill:#ffd23f;
+    --ok:#44d69e;
+    --ok-bg:rgba(68,214,158,0.14);
+    --warn:#ffd23f;
+    --warn-bg:rgba(255,210,63,0.14);
+    --danger:#ff7c89;
+    --danger-bg:rgba(255,124,137,0.14);
+    --shadow:0 20px 55px rgba(0,0,0,0.48);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101531;
+  --bg-deep:#0a0e24;
+  --surface:rgba(255,255,255,0.06);
+  --surface-strong:rgba(255,255,255,0.11);
+  --surface-border:rgba(255,255,255,0.14);
+  --text:#f2f4ff;
+  --text-muted:rgba(242,244,255,0.74);
+  --paper:#1b2040;
+  --paper-alt:#242a50;
+  --paper-border:rgba(238,241,255,0.18);
+  --ink:#eef1ff;
+  --ink-muted:#a9b0d6;
+  --bar-track:#2d345e;
+  --bar-fill:#ffd23f;
+  --ok:#44d69e;
+  --ok-bg:rgba(68,214,158,0.14);
+  --warn:#ffd23f;
+  --warn-bg:rgba(255,210,63,0.14);
+  --danger:#ff7c89;
+  --danger-bg:rgba(255,124,137,0.14);
+  --shadow:0 20px 55px rgba(0,0,0,0.48);
+  color-scheme:dark;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+
+html{
+  background:var(--bg);
+  color:var(--text);
+  min-height:100%;
+  scroll-behavior:smooth;
+}
+
+body{
+  margin:0;
+  min-height:100dvh;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(255,210,63,0.14), transparent 34%),
+    radial-gradient(circle at 88% 92%, rgba(255,255,255,0.08), transparent 38%),
+    linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+  background-attachment:fixed;
+  color:var(--text);
+  font:15px/1.5 "Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  padding:
+    max(1rem, env(safe-area-inset-top, 0px))
+    max(1rem, env(safe-area-inset-right, 0px))
+    max(2rem, env(safe-area-inset-bottom, 0px))
+    max(1rem, env(safe-area-inset-left, 0px));
+}
+
+:focus-visible{
+  outline:3px solid var(--focus);
+  outline-offset:2px;
+}
+
+.sr-only{
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;
+}
+
+.app{
+  max-width:68rem;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:1.75rem;
+  align-items:start;
+}
+@media (min-width:58rem){
+  body{padding-top:max(2.25rem, env(safe-area-inset-top, 0px))}
+  .app{
+    grid-template-columns:minmax(0, 24.5rem) minmax(0, 1fr);
+    gap:2.5rem;
+  }
+  .controls-col{
+    position:sticky;
+    top:1.75rem;
+  }
+}
+
+/* Header */
+.topbar{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:1rem;
+}
+h1{
+  font-size:clamp(2.3rem, 7vw, 3.15rem);
+  font-weight:800;
+  letter-spacing:-0.04em;
+  line-height:0.98;
+  margin:0;
+}
+.subtitle{
+  margin:0.65rem 0 0;
+  color:var(--text-muted);
+  font-size:0.96rem;
+  max-width:30rem;
+}
+
+.theme-btn{
+  appearance:none;
+  border:1px solid var(--surface-border);
+  background:var(--surface);
+  color:var(--text);
+  border-radius:999px;
+  padding:0.42rem 0.78rem;
+  font:600 0.78rem/1 "Sora",system-ui,sans-serif;
+  display:inline-flex;
+  align-items:center;
+  gap:0.4rem;
+  cursor:pointer;
+  flex-shrink:0;
+  transition:background 150ms ease, transform 120ms ease;
+}
+.theme-btn:hover{background:var(--surface-strong)}
+.theme-btn:active{transform:translateY(1px)}
+
+/* Control panels */
+.panel{
+  margin-top:1.25rem;
+  background:var(--surface);
+  border:1px solid var(--surface-border);
+  border-radius:16px;
+  padding:1rem;
+  backdrop-filter:blur(8px);
+}
+.panel + .panel{margin-top:0.85rem}
+
+.panel-label{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-size:0.78rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.06em;
+  color:var(--text-muted);
+  margin:0 0 0.65rem;
+}
+
+.form-grid{
+  display:flex;
+  flex-direction:column;
+  gap:0.55rem;
+}
+.form-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.5rem;
+}
+.form-row > input{flex:1 1 11rem}
+.form-row > select{flex:1 1 7.5rem}
+
+input[type="text"],
+select{
+  font:500 0.92rem/1.3 "Sora",system-ui,sans-serif;
+  min-width:0;
+  width:100%;
+  padding:0.65rem 0.75rem;
+  border-radius:10px;
+  border:1.5px solid rgba(23,26,59,0.22);
+  background:var(--paper);
+  color:var(--ink);
+  transition:border-color 140ms ease, box-shadow 140ms ease;
+}
+input[type="text"]::placeholder{color:var(--ink-muted);opacity:0.8}
+input[type="text"]:focus,
+select:focus{
+  border-color:var(--accent);
+}
+
+.btn{
+  appearance:none;
+  font:700 0.9rem/1.1 "Sora",system-ui,sans-serif;
+  border-radius:10px;
+  border:1.5px solid transparent;
+  padding:0.68rem 0.95rem;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:0.4rem;
+  transition:background 150ms ease, color 150ms ease, border-color 150ms ease, transform 110ms ease, opacity 150ms ease;
+  white-space:nowrap;
+}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:0.5;cursor:not-allowed}
+
+.btn-accent{
+  background:var(--accent);
+  color:var(--accent-ink);
+  border-color:rgba(23,26,59,0.12);
+}
+.btn-accent:hover:not(:disabled){background:var(--accent-hover)}
+
+.btn-ghost-light{
+  background:var(--surface);
+  color:var(--text);
+  border-color:var(--surface-border);
+  font-size:0.82rem;
+  font-weight:600;
+  padding:0.56rem 0.78rem;
+}
+.btn-ghost-light:hover:not(:disabled){background:var(--surface-strong)}
+
+.btn-danger-armed{
+  background:#d63344;
+  color:#fff;
+  border-color:rgba(255,255,255,0.35);
+}
+.btn-danger-armed:hover:not(:disabled){background:#be2636}
+
+.hint{
+  margin:0.5rem 0 0;
+  font-size:0.78rem;
+  color:var(--text-muted);
+  min-height:1.15em;
+}
+.hint strong{color:var(--accent);font-weight:700}
+
+.utility-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.5rem;
+  margin-top:1rem;
+}
+
+/* Status banner */
+.status-bar{
+  margin-top:0.9rem;
+  min-height:2.45rem;
+  border-radius:11px;
+  padding:0.5rem 0.75rem;
+  font-size:0.84rem;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:0.6rem;
+  border:1px solid transparent;
+  background:transparent;
+  color:var(--text);
+  transition:background 180ms ease, border-color 180ms ease, opacity 180ms ease;
+}
+.status-bar[data-kind="info"]{
+  background:rgba(255,255,255,0.13);
+  border-color:rgba(255,255,255,0.22);
+}
+.status-bar[data-kind="success"]{
+  background:rgba(15,155,106,0.26);
+  border-color:rgba(116,240,192,0.45);
+}
+.status-bar[data-kind="warn"]{
+  background:rgba(255,210,63,0.2);
+  border-color:rgba(255,210,63,0.5);
+}
+.status-bar[data-kind="error"]{
+  background:rgba(214,51,68,0.28);
+  border-color:rgba(255,148,158,0.55);
+}
+.status-action{
+  appearance:none;
+  border:1px solid rgba(255,255,255,0.4);
+  background:rgba(255,255,255,0.16);
+  color:#fff;
+  font:700 0.76rem/1 "Sora",system-ui,sans-serif;
+  padding:0.35rem 0.6rem;
+  border-radius:7px;
+  cursor:pointer;
+  flex-shrink:0;
+}
+.status-action:hover{background:rgba(255,255,255,0.28)}
+
+/* Thermal Receipt */
+.receipt-wrap{
+  position:relative;
+  filter:drop-shadow(var(--shadow));
+}
+.receipt{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:"Courier Prime",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  padding:1.5rem 1.35rem 1.85rem;
+  border-radius:8px 8px 0 0;
+  position:relative;
+  overflow:hidden;
+}
+/* Subtle paper grain lines */
+.receipt::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 3px,
+    rgba(23,26,59,0.014) 3px,
+    rgba(23,26,59,0.014) 4px
+  );
+  pointer-events:none;
+}
+.receipt-edge{
+  height:8px;
+  background:
+    linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 -8px / 16px 16px repeat-x,
+    linear-gradient(225deg, var(--paper) 50%, transparent 50%) 0 -8px / 16px 16px repeat-x;
+}
+
+.receipt-inner{position:relative;z-index:1}
+
+.receipt-head{
+  text-align:center;
+  border-bottom:1.5px dashed var(--paper-border);
+  padding-bottom:1rem;
+  margin-bottom:1.1rem;
+}
+.receipt-brand{
+  font-size:0.75rem;
+  letter-spacing:0.18em;
+  text-transform:uppercase;
+  color:var(--ink-muted);
+  margin:0;
+}
+.receipt-title-row{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:0.4rem;
+  margin-top:0.3rem;
+  max-width:100%;
+}
+.receipt h2{
+  margin:0;
+  font-family:"Courier Prime",ui-monospace,monospace;
+  font-size:1.35rem;
+  font-weight:700;
+  letter-spacing:-0.01em;
+  overflow-wrap:anywhere;
+}
+.receipt-meta{
+  margin:0.35rem 0 0;
+  font-size:0.78rem;
+  color:var(--ink-muted);
+  font-variant-numeric:tabular-nums;
+}
+
+.title-edit-form{
+  display:flex;
+  gap:0.35rem;
+  justify-content:center;
+  align-items:center;
+  margin-top:0.35rem;
+}
+.title-edit-form input{
+  font-family:"Courier Prime",ui-monospace,monospace;
+  padding:0.3rem 0.5rem;
+  font-size:0.95rem;
+  max-width:16rem;
+  border-radius:6px;
+}
+
+/* KPI strip on receipt */
+.summary-strip{
+  display:grid;
+  grid-template-columns:repeat(3, minmax(0, 1fr));
+  gap:0.5rem;
+  padding-bottom:1rem;
+  margin-bottom:1.1rem;
+  border-bottom:1.5px dashed var(--paper-border);
+  text-align:center;
+}
+.stat-val{
+  display:block;
+  font-size:1.15rem;
+  font-weight:700;
+  font-variant-numeric:tabular-nums;
+  line-height:1.2;
+}
+.stat-lbl{
+  display:block;
+  font-size:0.72rem;
+  text-transform:uppercase;
+  letter-spacing:0.05em;
+  color:var(--ink-muted);
+  margin-top:0.15rem;
+}
+.stat-val.is-ok{color:var(--ok)}
+.stat-val.is-warn{color:var(--warn)}
+
+/* Receipt sections */
+.section-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:0.5rem;
+  flex-wrap:wrap;
+  margin:0 0 0.65rem;
+}
+.receipt h3{
+  margin:0;
+  font-size:0.82rem;
+  font-weight:700;
+  text-transform:uppercase;
+  letter-spacing:0.1em;
+  color:var(--ink-muted);
+}
+
+/* People rows */
+.people-list{
+  display:flex;
+  flex-direction:column;
+  gap:0.7rem;
+  padding-bottom:1.15rem;
+  margin-bottom:1.15rem;
+  border-bottom:1.5px dashed var(--paper-border);
+}
+.person-card{
+  padding:0.55rem 0.65rem;
+  border-radius:8px;
+  background:var(--paper-alt);
+  border:1px solid transparent;
+  transition:border-color 220ms ease, background 220ms ease;
+}
+.person-card.is-flash{
+  border-color:var(--bar-fill);
+  animation:pulse-row 900ms ease;
+}
+.person-top{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:0.5rem;
+  margin-bottom:0.35rem;
+}
+.person-name{
+  font-weight:700;
+  font-size:0.95rem;
+  overflow-wrap:anywhere;
+  min-width:0;
+}
+.person-right{
+  display:flex;
+  align-items:center;
+  gap:0.45rem;
+  flex-shrink:0;
+}
+.person-score{
+  font-size:0.82rem;
+  color:var(--ink-muted);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.person-score strong{color:var(--ink)}
+
+.progress-track{
+  width:100%;
+  height:9px;
+  border-radius:999px;
+  background:var(--bar-track);
+  overflow:hidden;
+}
+.progress-fill{
+  height:100%;
+  border-radius:999px;
+  background:var(--bar-fill);
+  transition:width 260ms ease, background 220ms ease;
+}
+.progress-fill.is-complete{
+  background:var(--ok);
+}
+
+.person-sub{
+  display:flex;
+  justify-content:space-between;
+  font-size:0.74rem;
+  color:var(--ink-muted);
+  margin-top:0.3rem;
+  font-variant-numeric:tabular-nums;
+}
+
+/* Task filters */
+.filters{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.4rem;
+  align-items:center;
+  margin-bottom:0.75rem;
+}
+.chip-group{
+  display:inline-flex;
+  background:var(--paper-alt);
+  border-radius:8px;
+  padding:2px;
+  border:1px solid var(--paper-border);
+}
+.chip{
+  appearance:none;
+  border:0;
+  background:transparent;
+  color:var(--ink-muted);
+  font:700 0.75rem/1 "Courier Prime",ui-monospace,monospace;
+  padding:0.36rem 0.58rem;
+  border-radius:6px;
+  cursor:pointer;
+}
+.chip[aria-pressed="true"]{
+  background:var(--ink);
+  color:var(--paper);
+}
+.filter-select{
+  width:auto !important;
+  flex:1 1 8.5rem;
+  font-family:"Courier Prime",ui-monospace,monospace !important;
+  font-size:0.8rem !important;
+  padding:0.32rem 0.5rem !important;
+  border-radius:7px !important;
+  border:1px solid var(--paper-border) !important;
+}
+
+/* Task list */
+.tasks-list{
+  display:flex;
+  flex-direction:column;
+}
+.task-row{
+  display:flex;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:0.6rem;
+  padding:0.68rem 0.35rem;
+  border-bottom:1px dashed var(--paper-border);
+  border-radius:6px;
+  transition:background 180ms ease;
+}
+.task-row:last-child{border-bottom:0}
+.task-row.is-flash{animation:pulse-row 950ms ease}
+.task-row.is-done .task-name{
+  text-decoration:line-through;
+  color:var(--ink-muted);
+}
+
+.task-main{
+  display:flex;
+  align-items:flex-start;
+  gap:0.55rem;
+  min-width:0;
+  flex:1;
+}
+.check-btn{
+  appearance:none;
+  width:1.35rem;
+  height:1.35rem;
+  border-radius:5px;
+  border:1.8px solid var(--ink);
+  background:transparent;
+  color:var(--paper);
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+  flex-shrink:0;
+  margin-top:0.1rem;
+  font-size:0.85rem;
+  font-weight:700;
+  line-height:1;
+  transition:background 140ms ease, border-color 140ms ease;
+}
+.check-btn[aria-pressed="true"]{
+  background:var(--ok);
+  border-color:var(--ok);
+}
+
+.task-body{min-width:0;flex:1}
+.task-name{
+  font-size:0.93rem;
+  font-weight:700;
+  overflow-wrap:anywhere;
+  line-height:1.3;
+}
+.task-meta{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.35rem 0.55rem;
+  font-size:0.76rem;
+  color:var(--ink-muted);
+  margin-top:0.2rem;
+}
+.size-tag{
+  display:inline-block;
+  font-weight:700;
+  padding:0.06rem 0.36rem;
+  border-radius:4px;
+  background:var(--paper-alt);
+  border:1px solid var(--paper-border);
+  color:var(--ink);
+  font-size:0.72rem;
+}
+
+.task-actions{
+  display:flex;
+  align-items:center;
+  gap:0.25rem;
+  flex-shrink:0;
+}
+
+/* Inline receipt icon/text buttons */
+.rbtn{
+  appearance:none;
+  border:1px solid var(--paper-border);
+  background:transparent;
+  color:var(--ink);
+  font:700 0.74rem/1 "Courier Prime",ui-monospace,monospace;
+  padding:0.34rem 0.5rem;
+  border-radius:6px;
+  cursor:pointer;
+  transition:background 130ms ease, color 130ms ease, border-color 130ms ease;
+}
+.rbtn:hover{background:var(--paper-alt);border-color:var(--ink)}
+.rbtn-danger:hover{background:var(--danger-bg);color:var(--danger);border-color:var(--danger)}
+.rbtn-ok{background:var(--ok-bg);color:var(--ok);border-color:transparent}
+.rbtn-ok:hover{background:var(--ok);color:#fff}
+
+/* Inline edit panel */
+.edit-box{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  gap:0.45rem;
+  background:var(--paper-alt);
+  padding:0.6rem;
+  border-radius:8px;
+  border:1px solid var(--paper-border);
+}
+.edit-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.4rem;
+}
+.edit-row input,
+.edit-row select{
+  font-family:"Courier Prime",ui-monospace,monospace;
+  font-size:0.84rem;
+  padding:0.4rem 0.5rem;
+  border-radius:6px;
+  border:1px solid var(--paper-border);
+  flex:1 1 7rem;
+}
+.edit-actions{
+  display:flex;
+  justify-content:flex-end;
+  gap:0.4rem;
+}
+
+.empty-state{
+  text-align:center;
+  padding:1.1rem 0.6rem;
+  color:var(--ink-muted);
+  font-size:0.86rem;
+  border:1px dashed var(--paper-border);
+  border-radius:8px;
+}
+
+/* Receipt footer */
+.receipt-foot{
+  margin-top:1.15rem;
+  padding-top:1rem;
+  border-top:1.5px dashed var(--paper-border);
+  display:flex;
+  flex-direction:column;
+  gap:0.7rem;
+}
+.foot-total{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  font-weight:700;
+  font-size:0.95rem;
+  font-variant-numeric:tabular-nums;
+}
+.export-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.45rem;
+}
+.export-row .rbtn{
+  flex:1 1 auto;
+  padding:0.5rem 0.65rem;
+  text-align:center;
+  justify-content:center;
+  display:inline-flex;
+}
+.barcode{
+  margin-top:0.2rem;
+  height:28px;
+  background:repeating-linear-gradient(
+    90deg,
+    var(--ink) 0 2px, transparent 2px 4px,
+    var(--ink) 4px 5px, transparent 5px 8px,
+    var(--ink) 8px 11px, transparent 11px 13px,
+    var(--ink) 13px 14px, transparent 14px 18px,
+    var(--ink) 18px 20px, transparent 20px 23px
+  );
+  opacity:0.22;
+}
+.receipt-thanks{
+  margin:0;
+  text-align:center;
+  font-size:0.74rem;
+  color:var(--ink-muted);
+  letter-spacing:0.06em;
+  text-transform:uppercase;
+}
+
+.app-footer{
+  margin-top:1.1rem;
+  font-size:0.76rem;
+  color:var(--text-muted);
+  line-height:1.45;
+}
+
+@keyframes pulse-row{
+  0%{background:rgba(255,210,63,0.42)}
+  100%{background:var(--paper-alt)}
+}
+
+/* Narrow phone tweaks */
+@media (max-width:420px){
+  .receipt{padding:1.2rem 0.95rem 1.45rem}
+  .summary-strip{gap:0.35rem}
+  .stat-val{font-size:1.02rem}
+  .task-row{flex-direction:column;gap:0.45rem}
+  .task-actions{width:100%;justify-content:flex-end}
+}
+
+/* Print stylesheet — prints just the receipt cleanly */
+@media print{
+  html,body{
+    background:#fff !important;
+    color:#000 !important;
+    padding:0 !important;
+    min-height:auto !important;
+  }
+  .controls-col,
+  .filters,
+  .task-actions,
+  .export-row,
+  .person-remove-btn,
+  .title-edit-btn,
+  .receipt-edge{
+    display:none !important;
+  }
+  .app{display:block !important;max-width:34rem;margin:0 auto}
+  .receipt-wrap{filter:none !important}
+  .receipt{
+    background:#fff !important;
+    color:#000 !important;
+    border:1px solid #999;
+    box-shadow:none !important;
+    padding:1rem !important;
+    border-radius:0 !important;
+  }
+  .receipt::before{display:none}
+  .person-card{background:#f5f5f5 !important;border:1px solid #ddd !important}
+  .progress-track{background:#e5e5e5 !important;border:1px solid #ccc}
+  .progress-fill{background:#111 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .check-btn[aria-pressed="true"]{background:#111 !important;border-color:#111 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .barcode{opacity:0.6}
+}
+</style>
+</head>
+<body>
+<main class="app">
+  <section class="controls-col" aria-label="Project controls">
+    <header>
+      <div class="topbar">
+        <h1>Fair Share</h1>
+        <button id="themeBtn" class="theme-btn" type="button" aria-label="Change color theme">
+          <span id="themeIcon" aria-hidden="true">◐</span>
+          <span id="themeLabel">System</span>
+        </button>
+      </div>
+      <p class="subtitle">Split group project work fairly by points, keep track of progress, and share a receipt showing who actually did it.</p>
+    </header>
+
+    <div class="panel">
+      <p class="panel-label">
+        <span>1. Add teammate</span>
+        <span id="peopleCount">0 members</span>
+      </p>
+      <form id="memberForm" class="form-grid" novalidate>
+        <div class="form-row">
+          <label for="memberName" class="sr-only">Teammate name</label>
+          <input id="memberName" type="text" maxlength="40" placeholder="Teammate name, e.g. Priya" autocomplete="off" required>
+          <button class="btn btn-accent" type="submit">Add teammate</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <p class="panel-label">
+        <span>2. Add &amp; assign task</span>
+        <span>S=1 · M=2 · B=3 pts</span>
+      </p>
+      <form id="taskForm" class="form-grid" novalidate>
+        <label for="taskName" class="sr-only">Task description</label>
+        <input id="taskName" type="text" maxlength="100" placeholder="Task, e.g. Design slides" autocomplete="off" required>
+        <div class="form-row">
+          <label for="taskSize" class="sr-only">Task size</label>
+          <select id="taskSize" aria-label="Task size">
+            <option value="1">Small (1 pt)</option>
+            <option value="2" selected>Medium (2 pts)</option>
+            <option value="3">Big (3 pts)</option>
+          </select>
+          <label for="taskAssignee" class="sr-only">Assign to</label>
+          <select id="taskAssignee" aria-label="Assign to">
+            <option value="__auto__">Auto (lightest load)</option>
+          </select>
+        </div>
+        <button class="btn btn-accent" type="submit">Assign task</button>
+      </form>
+      <p id="nextHint" class="hint"></p>
+    </div>
+
+    <div id="statusBar" class="status-bar" role="status" aria-live="polite" data-kind="">
+      <span id="statusText"></span>
+      <button id="statusAction" class="status-action" type="button" hidden></button>
+    </div>
+
+    <div class="utility-row">
+      <button id="balanceBtn" class="btn btn-ghost-light" type="button">Auto-balance pending</button>
+      <button id="demoBtn" class="btn btn-ghost-light" type="button">Load example tasks</button>
+      <button id="resetBtn" class="btn btn-ghost-light" type="button">Start new project</button>
+    </div>
+
+    <footer class="app-footer">
+      Saved automatically in this browser. Ties break fairly by fewest tasks, then round-robin order.
+    </footer>
+  </section>
+
+  <section class="receipt-wrap" aria-label="Team receipt">
+    <div class="receipt">
+      <div class="receipt-inner">
+        <div class="receipt-head">
+          <p class="receipt-brand">Fair Share · Work Receipt</p>
+          <div id="titleView" class="receipt-title-row">
+            <h2 id="projectTitle">Group Project</h2>
+            <button id="editTitleBtn" class="rbtn title-edit-btn" type="button" aria-label="Rename project">Rename</button>
+          </div>
+          <form id="titleForm" class="title-edit-form" hidden>
+            <label for="titleInput" class="sr-only">Project name</label>
+            <input id="titleInput" type="text" maxlength="48" placeholder="Project name">
+            <button class="rbtn rbtn-ok" type="submit">Save</button>
+            <button id="cancelTitleBtn" class="rbtn" type="button">Cancel</button>
+          </form>
+          <p id="receiptMeta" class="receipt-meta"></p>
+        </div>
+
+        <div class="summary-strip" aria-label="Project summary">
+          <div>
+            <span id="statDone" class="stat-val">0/0</span>
+            <span class="stat-lbl">Points done</span>
+          </div>
+          <div>
+            <span id="statPct" class="stat-val">0%</span>
+            <span class="stat-lbl">Complete</span>
+          </div>
+          <div>
+            <span id="statSpread" class="stat-val">—</span>
+            <span class="stat-lbl">Load spread</span>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <h3>Workload by teammate</h3>
+        </div>
+        <div id="peopleList" class="people-list"></div>
+
+        <div class="section-head">
+          <h3>Tasks</h3>
+          <span id="taskCounter" class="receipt-meta" style="margin:0"></span>
+        </div>
+        <div class="filters" id="filterBar">
+          <div class="chip-group" role="group" aria-label="Filter tasks by status">
+            <button class="chip" type="button" data-filter="all" aria-pressed="true">All</button>
+            <button class="chip" type="button" data-filter="todo" aria-pressed="false">To do</button>
+            <button class="chip" type="button" data-filter="done" aria-pressed="false">Done</button>
+          </div>
+          <label for="personFilter" class="sr-only">Filter tasks by teammate</label>
+          <select id="personFilter" class="filter-select" aria-label="Filter tasks by teammate">
+            <option value="__all__">All teammates</option>
+          </select>
+        </div>
+        <div id="tasksList" class="tasks-list"></div>
+
+        <div class="receipt-foot">
+          <div class="foot-total">
+            <span>TOTAL WORKLOAD</span>
+            <span id="footTotal">0 pts · 0 tasks</span>
+          </div>
+          <div class="export-row">
+            <button id="copyBtn" class="rbtn" type="button">Copy summary</button>
+            <button id="downloadBtn" class="rbtn" type="button">Download .txt</button>
+            <button id="printBtn" class="rbtn" type="button">Print / PDF</button>
+          </div>
+          <div class="barcode" aria-hidden="true"></div>
+          <p class="receipt-thanks">Keep it fair · Receipt generated locally</p>
+        </div>
+      </div>
+    </div>
+    <div class="receipt-edge" aria-hidden="true"></div>
+  </section>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'fairshare_v2';
+  const LEGACY_KEY = 'fairshare';
+  const SIZE_LABELS = { 1: 'Small', 2: 'Medium', 3: 'Big' };
+  const THEMES = ['system', 'light', 'dark'];
+  const THEME_META = {
+    system: { icon: '◐', label: 'System' },
+    light: { icon: '☀', label: 'Light' },
+    dark: { icon: '☾', label: 'Dark' },
+  };
+  const EXAMPLE_TASKS = [
+    ['Choose the project topic', 1],
+    ['Collect information', 2],
+    ['Design the page layout', 2],
+    ['Write HTML and CSS', 3],
+    ['Add JavaScript features', 3],
+    ['Test on phone and laptop', 1],
+    ['Write the project report', 3],
+    ['Make presentation slides', 2],
+    ['Practice for the viva', 1],
+  ];
+
+  const $ = id => document.getElementById(id);
+
+  function uid() {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+    return 't_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function defaultState() {
+    return {
+      title: 'Group Project',
+      receiptId: 'FS-' + Math.floor(1000 + Math.random() * 9000),
+      theme: 'system',
+      lastAssignedIdx: -1,
+      people: [],
+      tasks: [],
+    };
+  }
+
+  function sanitizeState(raw) {
+    const base = defaultState();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return base;
+
+    const title = typeof raw.title === 'string' && raw.title.trim()
+      ? raw.title.trim().slice(0, 48)
+      : base.title;
+    const receiptId = typeof raw.receiptId === 'string' && raw.receiptId.trim()
+      ? raw.receiptId.trim().slice(0, 16)
+      : base.receiptId;
+    const theme = THEMES.includes(raw.theme) ? raw.theme : 'system';
+
+    const seen = new Set();
+    const people = [];
+    if (Array.isArray(raw.people)) {
+      for (const item of raw.people) {
+        if (typeof item !== 'string') continue;
+        const clean = item.trim().slice(0, 40);
+        if (!clean) continue;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) continue;
+        seen.add(key);
+        people.push(clean);
+      }
+    }
+
+    const peopleMap = new Map(people.map(p => [p.toLowerCase(), p]));
+    const tasks = [];
+    if (Array.isArray(raw.tasks)) {
+      for (const t of raw.tasks) {
+        if (!t || typeof t !== 'object') continue;
+        const name = typeof t.name === 'string' ? t.name.trim().slice(0, 100) : '';
+        if (!name) continue;
+        const numSize = Number(t.size);
+        const size = [1, 2, 3].includes(numSize) ? numSize : 1;
+        const rawWho = typeof t.who === 'string' ? t.who.trim() : '';
+        let who = peopleMap.get(rawWho.toLowerCase()) || '';
+        if (!who && people.length) who = people[0];
+        if (!who) continue;
+        tasks.push({
+          id: typeof t.id === 'string' && t.id ? t.id : uid(),
+          name,
+          size,
+          who,
+          done: Boolean(t.done),
+          createdAt: Number.isFinite(t.createdAt) ? t.createdAt : Date.now(),
+        });
+      }
+    }
+
+    const lastAssignedIdx = Number.isInteger(raw.lastAssignedIdx) && raw.lastAssignedIdx >= -1
+      ? raw.lastAssignedIdx
+      : -1;
+
+    return { title, receiptId, theme, lastAssignedIdx, people, tasks };
+  }
+
+  function loadState() {
+    try {
+      const v2 = localStorage.getItem(STORAGE_KEY);
+      if (v2) return sanitizeState(JSON.parse(v2));
+      const legacy = localStorage.getItem(LEGACY_KEY);
+      if (legacy) return sanitizeState(JSON.parse(legacy));
+    } catch (e) {
+      // Ignore storage access or malformed JSON errors.
+    }
+    return defaultState();
+  }
+
+  let state = loadState();
+  let statusFilter = 'all';
+  let personFilter = '__all__';
+  let editingTaskId = null;
+  let editingTitle = false;
+  let flashTaskId = null;
+  let flashPerson = null;
+  let flashTimer = null;
+
+  let resetArmed = false;
+  let resetTimer = null;
+  let resetCountdown = null;
+
+  let statusTimer = null;
+  let undoPayload = null;
+  let armedRemovePerson = null;
+  let removePersonTimer = null;
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (e) {
+      // Gracefully continue in-memory when storage is full or blocked.
+    }
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', state.theme);
+    const meta = THEME_META[state.theme] || THEME_META.system;
+    $('themeIcon').textContent = meta.icon;
+    $('themeLabel').textContent = meta.label;
+    $('themeBtn').setAttribute('aria-label', `Color theme: ${meta.label}. Click to switch.`);
+  }
+
+  function disarmReset() {
+    if (!resetArmed && !resetTimer && !resetCountdown) return;
+    resetArmed = false;
+    clearTimeout(resetTimer);
+    clearInterval(resetCountdown);
+    resetTimer = null;
+    resetCountdown = null;
+    const btn = $('resetBtn');
+    btn.textContent = 'Start new project';
+    btn.classList.remove('btn-danger-armed');
+  }
+
+  function disarmRemovePerson() {
+    armedRemovePerson = null;
+    clearTimeout(removePersonTimer);
+    removePersonTimer = null;
+  }
+
+  function setStatus(text, kind = 'info', action = null, autoClearMs = 4500) {
+    clearTimeout(statusTimer);
+    const bar = $('statusBar');
+    const actionBtn = $('statusAction');
+    $('statusText').textContent = text;
+    bar.dataset.kind = text ? kind : '';
+
+    if (action && action.label && typeof action.onClick === 'function') {
+      undoPayload = action.onClick;
+      actionBtn.textContent = action.label;
+      actionBtn.hidden = false;
+    } else {
+      undoPayload = null;
+      actionBtn.hidden = true;
+    }
+
+    if (text && autoClearMs > 0) {
+      statusTimer = setTimeout(() => {
+        if ($('statusText').textContent === text) {
+          $('statusText').textContent = '';
+          bar.dataset.kind = '';
+          actionBtn.hidden = true;
+          undoPayload = null;
+        }
+      }, autoClearMs);
+    }
+  }
+
+  function triggerFlash(person, taskId = null) {
+    clearTimeout(flashTimer);
+    flashPerson = person;
+    flashTaskId = taskId;
+    flashTimer = setTimeout(() => {
+      flashPerson = null;
+      flashTaskId = null;
+      document.querySelectorAll('.is-flash').forEach(el => el.classList.remove('is-flash'));
+    }, 1000);
+  }
+
+  function getStats(person) {
+    let total = 0;
+    let done = 0;
+    let count = 0;
+    let doneCount = 0;
+    for (const t of state.tasks) {
+      if (t.who !== person) continue;
+      total += t.size;
+      count += 1;
+      if (t.done) {
+        done += t.size;
+        doneCount += 1;
+      }
+    }
+    return { total, done, count, doneCount, pending: total - done };
+  }
+
+  function getSpread(peopleTotals) {
+    if (peopleTotals.length < 2) return 0;
+    return Math.max(...peopleTotals) - Math.min(...peopleTotals);
+  }
+
+  // Fair picker: lowest total points -> fewest tasks -> round-robin after lastAssignedIdx
+  function pickNextAssignee(extraStats = null) {
+    if (!state.people.length) return null;
+    const statsList = state.people.map((name, idx) => {
+      const s = extraStats ? extraStats.get(name) : getStats(name);
+      return { name, idx, total: s.total, count: s.count };
+    });
+
+    const n = state.people.length;
+    const start = ((state.lastAssignedIdx + 1) % n + n) % n;
+
+    statsList.sort((a, b) => {
+      if (a.total !== b.total) return a.total - b.total;
+      if (a.count !== b.count) return a.count - b.count;
+      const distA = (a.idx - start + n) % n;
+      const distB = (b.idx - start + n) % n;
+      return distA - distB;
+    });
+
+    return statsList[0];
+  }
+
+  function formatTimestamp() {
+    return new Date().toLocaleDateString(undefined, {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    });
+  }
+
+  function buildReceiptText() {
+    const totalPts = state.tasks.reduce((a, t) => a + t.size, 0);
+    const donePts = state.tasks.filter(t => t.done).reduce((a, t) => a + t.size, 0);
+    const pct = totalPts ? Math.round((donePts / totalPts) * 100) : 0;
+    const lines = [
+      '==============================',
+      `FAIR SHARE — ${state.title.toUpperCase()}`,
+      `Receipt: ${state.receiptId} | ${formatTimestamp()}`,
+      '==============================',
+      `Progress: ${donePts}/${totalPts} pts (${pct}%)`,
+      '',
+      'WORKLOAD BY TEAMMATE',
+    ];
+    if (!state.people.length) {
+      lines.push('(No teammates added yet)');
+    } else {
+      for (const p of state.people) {
+        const s = getStats(p);
+        const pp = s.total ? Math.round((s.done / s.total) * 100) : 0;
+        lines.push(`- ${p}: ${s.done}/${s.total} pts done (${pp}%, ${s.count} task${s.count === 1 ? '' : 's'})`);
+      }
+    }
+    lines.push('', 'TASKS');
+    if (!state.tasks.length) {
+      lines.push('(No tasks added yet)');
+    } else {
+      for (const t of state.tasks) {
+        lines.push(`[${t.done ? 'x' : ' '}] ${t.name} — ${t.who} (${SIZE_LABELS[t.size]}, ${t.size} pt${t.size === 1 ? '' : 's'})`);
+      }
+    }
+    lines.push('==============================');
+    return lines.join('\n');
+  }
+
+  function syncSelects() {
+    const assigneeSel = $('taskAssignee');
+    const prevAssignee = assigneeSel.value;
+    assigneeSel.textContent = '';
+    const autoOpt = document.createElement('option');
+    autoOpt.value = '__auto__';
+    autoOpt.textContent = 'Auto (lightest load)';
+    assigneeSel.append(autoOpt);
+    for (const p of state.people) {
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      assigneeSel.append(opt);
+    }
+    if (prevAssignee && (prevAssignee === '__auto__' || state.people.includes(prevAssignee))) {
+      assigneeSel.value = prevAssignee;
+    }
+
+    const filterSel = $('personFilter');
+    if (personFilter !== '__all__' && !state.people.includes(personFilter)) {
+      personFilter = '__all__';
+    }
+    filterSel.textContent = '';
+    const allOpt = document.createElement('option');
+    allOpt.value = '__all__';
+    allOpt.textContent = 'All teammates';
+    filterSel.append(allOpt);
+    for (const p of state.people) {
+      const opt = document.createElement('option');
+      opt.value = p;
+      opt.textContent = p;
+      filterSel.append(opt);
+    }
+    filterSel.value = personFilter;
+  }
+
+  function renderSummary() {
+    const totalPts = state.tasks.reduce((a, t) => a + t.size, 0);
+    const donePts = state.tasks.filter(t => t.done).reduce((a, t) => a + t.size, 0);
+    const pct = totalPts ? Math.round((donePts / totalPts) * 100) : 0;
+
+    $('statDone').textContent = `${donePts}/${totalPts}`;
+    const pctEl = $('statPct');
+    pctEl.textContent = `${pct}%`;
+    pctEl.className = 'stat-val' + (totalPts && pct === 100 ? ' is-ok' : '');
+
+    const spreadEl = $('statSpread');
+    if (state.people.length < 2 || !state.tasks.length) {
+      spreadEl.textContent = '—';
+      spreadEl.className = 'stat-val';
+    } else {
+      const totals = state.people.map(p => getStats(p).total);
+      const spread = getSpread(totals);
+      spreadEl.textContent = spread === 0 ? 'Even' : `±${spread} pt`;
+      spreadEl.className = 'stat-val ' + (spread <= 1 ? 'is-ok' : 'is-warn');
+    }
+
+    $('footTotal').textContent = `${totalPts} pt${totalPts === 1 ? '' : 's'} · ${state.tasks.length} task${state.tasks.length === 1 ? '' : 's'}`;
+    $('peopleCount').textContent = `${state.people.length} member${state.people.length === 1 ? '' : 's'}`;
+    $('receiptMeta').textContent = `${state.receiptId} · ${formatTimestamp()}`;
+    $('projectTitle').textContent = state.title;
+    $('titleView').hidden = editingTitle;
+    $('titleForm').hidden = !editingTitle;
+
+    const hint = $('nextHint');
+    hint.textContent = '';
+    if (!state.people.length) {
+      hint.textContent = 'Add at least one teammate above to start assigning tasks.';
+    } else if ($('taskAssignee').value !== '__auto__') {
+      const chosen = $('taskAssignee').value;
+      const s = getStats(chosen);
+      hint.append('Manual override: assigning to ');
+      const st = document.createElement('strong');
+      st.textContent = `${chosen} (${s.total} pt${s.total === 1 ? '' : 's'})`;
+      hint.append(st, '.');
+    } else {
+      const next = pickNextAssignee();
+      hint.append('Auto-assign picks ');
+      const st = document.createElement('strong');
+      st.textContent = `${next.name} (${next.total} pt${next.total === 1 ? '' : 's'})`;
+      hint.append(st, ' next.');
+    }
+
+    $('balanceBtn').disabled = state.people.length < 2 || state.tasks.filter(t => !t.done).length === 0;
+  }
+
+  function renderPeople() {
+    const container = $('peopleList');
+    container.textContent = '';
+
+    if (!state.people.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'Add teammates to build your Fair Share receipt.';
+      container.append(empty);
+      return;
+    }
+
+    for (const person of state.people) {
+      const s = getStats(person);
+      const pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+
+      const card = document.createElement('div');
+      card.className = 'person-card' + (flashPerson === person ? ' is-flash' : '');
+
+      const top = document.createElement('div');
+      top.className = 'person-top';
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'person-name';
+      nameEl.textContent = person;
+
+      const right = document.createElement('div');
+      right.className = 'person-right';
+
+      const score = document.createElement('span');
+      score.className = 'person-score';
+      const strong = document.createElement('strong');
+      strong.textContent = String(s.done);
+      score.append(strong, `/${s.total} pts`);
+
+      const rmBtn = document.createElement('button');
+      rmBtn.type = 'button';
+      const isArmed = armedRemovePerson === person;
+      rmBtn.className = 'rbtn rbtn-danger person-remove-btn';
+      rmBtn.textContent = isArmed ? 'Confirm?' : '×';
+      rmBtn.setAttribute(
+        'aria-label',
+        isArmed
+          ? `Confirm removing ${person} and all their tasks`
+          : `Remove ${person}`
+      );
+      rmBtn.title = isArmed ? 'Click again to remove teammate and tasks' : `Remove ${person}`;
+      rmBtn.onclick = () => removePerson(person);
+
+      right.append(score, rmBtn);
+      top.append(nameEl, right);
+
+      const track = document.createElement('div');
+      track.className = 'progress-track';
+      track.setAttribute('role', 'progressbar');
+      track.setAttribute('aria-label', `${person} progress: ${s.done} of ${s.total} points done`);
+      track.setAttribute('aria-valuemin', '0');
+      track.setAttribute('aria-valuemax', String(Math.max(1, s.total)));
+      track.setAttribute('aria-valuenow', String(s.done));
+
+      const fill = document.createElement('div');
+      fill.className = 'progress-fill' + (s.total > 0 && s.done === s.total ? ' is-complete' : '');
+      fill.style.width = `${pct}%`;
+      track.append(fill);
+
+      const sub = document.createElement('div');
+      sub.className = 'person-sub';
+      const taskInfo = document.createElement('span');
+      taskInfo.textContent = `${s.doneCount}/${s.count} task${s.count === 1 ? '' : 's'} done`;
+      const pctInfo = document.createElement('span');
+      pctInfo.textContent = s.total ? `${pct}%` : 'No tasks yet';
+      sub.append(taskInfo, pctInfo);
+
+      card.append(top, track, sub);
+      container.append(card);
+    }
+  }
+
+  function renderTasks() {
+    const container = $('tasksList');
+    container.textContent = '';
+
+    const filtered = state.tasks.filter(t => {
+      if (statusFilter === 'todo' && t.done) return false;
+      if (statusFilter === 'done' && !t.done) return false;
+      if (personFilter !== '__all__' && t.who !== personFilter) return false;
+      return true;
+    });
+
+    $('taskCounter').textContent = state.tasks.length
+      ? `${filtered.length} of ${state.tasks.length} shown`
+      : '';
+
+    document.querySelectorAll('[data-filter]').forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.filter === statusFilter));
+    });
+
+    if (!state.tasks.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No tasks yet. Add a task above or load example tasks.';
+      container.append(empty);
+      return;
+    }
+
+    if (!filtered.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.textContent = 'No tasks match the current filter.';
+      container.append(empty);
+      return;
+    }
+
+    for (const task of filtered) {
+      const row = document.createElement('div');
+      row.className = 'task-row'
+        + (task.done ? ' is-done' : '')
+        + (flashTaskId === task.id ? ' is-flash' : '');
+
+      if (editingTaskId === task.id) {
+        const box = document.createElement('form');
+        box.className = 'edit-box';
+
+        const nameInput = document.createElement('input');
+        nameInput.type = 'text';
+        nameInput.maxLength = 100;
+        nameInput.value = task.name;
+        nameInput.required = true;
+        nameInput.setAttribute('aria-label', 'Edit task name');
+
+        const editRow = document.createElement('div');
+        editRow.className = 'edit-row';
+
+        const sizeSel = document.createElement('select');
+        sizeSel.setAttribute('aria-label', 'Edit task size');
+        [1, 2, 3].forEach(val => {
+          const opt = document.createElement('option');
+          opt.value = String(val);
+          opt.textContent = `${SIZE_LABELS[val]} (${val} pt${val === 1 ? '' : 's'})`;
+          sizeSel.append(opt);
+        });
+        sizeSel.value = String(task.size);
+
+        const whoSel = document.createElement('select');
+        whoSel.setAttribute('aria-label', 'Reassign task');
+        state.people.forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p;
+          opt.textContent = p;
+          whoSel.append(opt);
+        });
+        whoSel.value = task.who;
+
+        editRow.append(sizeSel, whoSel);
+
+        const actions = document.createElement('div');
+        actions.className = 'edit-actions';
+
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'rbtn';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.onclick = () => {
+          editingTaskId = null;
+          render();
+        };
+
+        const saveBtn = document.createElement('button');
+        saveBtn.type = 'submit';
+        saveBtn.className = 'rbtn rbtn-ok';
+        saveBtn.textContent = 'Save';
+
+        actions.append(cancelBtn, saveBtn);
+        box.append(nameInput, editRow, actions);
+
+        box.onsubmit = e => {
+          e.preventDefault();
+          const newName = nameInput.value.trim();
+          if (!newName) {
+            setStatus('Task name cannot be empty.', 'error');
+            nameInput.focus();
+            return;
+          }
+          task.name = newName;
+          task.size = Number(sizeSel.value);
+          task.who = whoSel.value;
+          editingTaskId = null;
+          disarmReset();
+          triggerFlash(task.who, task.id);
+          setStatus(`Updated "${task.name}".`, 'success');
+          render();
+        };
+
+        box.onkeydown = e => {
+          if (e.key === 'Escape') {
+            editingTaskId = null;
+            render();
+          }
+        };
+
+        row.append(box);
+        container.append(row);
+        setTimeout(() => nameInput.focus(), 0);
+        continue;
+      }
+
+      const main = document.createElement('div');
+      main.className = 'task-main';
+
+      const check = document.createElement('button');
+      check.type = 'button';
+      check.className = 'check-btn';
+      check.setAttribute('aria-pressed', String(task.done));
+      check.setAttribute('aria-label', `${task.done ? 'Mark incomplete' : 'Mark done'}: ${task.name}`);
+      check.textContent = task.done ? '✓' : '';
+      check.onclick = () => {
+        disarmReset();
+        disarmRemovePerson();
+        task.done = !task.done;
+        setStatus(
+          task.done ? `Completed "${task.name}" (${task.who}).` : `Reopened "${task.name}".`,
+          task.done ? 'success' : 'info'
+        );
+        render();
+      };
+
+      const body = document.createElement('div');
+      body.className = 'task-body';
+
+      const nameEl = document.createElement('div');
+      nameEl.className = 'task-name';
+      nameEl.textContent = task.name;
+
+      const meta = document.createElement('div');
+      meta.className = 'task-meta';
+
+      const sizeTag = document.createElement('span');
+      sizeTag.className = 'size-tag';
+      sizeTag.textContent = `${SIZE_LABELS[task.size]} · ${task.size} pt${task.size === 1 ? '' : 's'}`;
+
+      const whoSpan = document.createElement('span');
+      whoSpan.textContent = `→ ${task.who}`;
+
+      meta.append(sizeTag, whoSpan);
+      body.append(nameEl, meta);
+      main.append(check, body);
+
+      const actions = document.createElement('div');
+      actions.className = 'task-actions';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'rbtn';
+      editBtn.textContent = 'Edit';
+      editBtn.setAttribute('aria-label', `Edit "${task.name}"`);
+      editBtn.onclick = () => {
+        disarmReset();
+        disarmRemovePerson();
+        editingTaskId = task.id;
+        render();
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.type = 'button';
+      delBtn.className = 'rbtn rbtn-danger';
+      delBtn.textContent = 'Delete';
+      delBtn.setAttribute('aria-label', `Delete "${task.name}"`);
+      delBtn.onclick = () => deleteTask(task.id);
+
+      actions.append(editBtn, delBtn);
+      row.append(main, actions);
+      container.append(row);
+    }
+  }
+
+  function render() {
+    saveState();
+    applyTheme();
+    syncSelects();
+    renderSummary();
+    renderPeople();
+    renderTasks();
+  }
+
+  function removePerson(person) {
+    disarmReset();
+    const idx = state.people.indexOf(person);
+    if (idx === -1) return;
+    const personTasks = state.tasks.filter(t => t.who === person);
+
+    // If they're the only member and still have tasks, require a two-tap confirm.
+    if (state.people.length === 1 && personTasks.length > 0 && armedRemovePerson !== person) {
+      armedRemovePerson = person;
+      clearTimeout(removePersonTimer);
+      removePersonTimer = setTimeout(() => {
+        disarmRemovePerson();
+        render();
+      }, 4500);
+      setStatus(`Click "Confirm?" to remove ${person} and ${personTasks.length} task${personTasks.length === 1 ? '' : 's'}.`, 'warn', null, 4500);
+      render();
+      return;
+    }
+
+    const prevSnapshot = JSON.parse(JSON.stringify(state));
+    disarmRemovePerson();
+    state.people.splice(idx, 1);
+
+    if (personTasks.length > 0) {
+      if (state.people.length > 0) {
+        // Redistribute removed person's tasks fairly across remaining teammates.
+        const runningStats = new Map(state.people.map(p => [p, getStats(p)]));
+        for (const t of personTasks.sort((a, b) => b.size - a.size)) {
+          const picked = pickNextAssignee(runningStats);
+          t.who = picked.name;
+          state.lastAssignedIdx = picked.idx;
+          const st = runningStats.get(picked.name);
+          st.total += t.size;
+          st.count += 1;
+        }
+        setStatus(
+          `Removed ${person} and reassigned ${personTasks.length} task${personTasks.length === 1 ? '' : 's'}.`,
+          'info',
+          { label: 'Undo', onClick: () => { state = prevSnapshot; editingTaskId = null; setStatus(`Restored ${person}.`, 'success'); render(); } },
+          6500
+        );
+      } else {
+        state.tasks = [];
+        setStatus(
+          `Removed ${person} and their tasks.`,
+          'info',
+          { label: 'Undo', onClick: () => { state = prevSnapshot; setStatus(`Restored ${person}.`, 'success'); render(); } },
+          6500
+        );
+      }
+    } else {
+      setStatus(
+        `Removed ${person}.`,
+        'info',
+        { label: 'Undo', onClick: () => { state = prevSnapshot; setStatus(`Restored ${person}.`, 'success'); render(); } },
+        6000
+      );
+    }
+
+    if (state.lastAssignedIdx >= state.people.length) state.lastAssignedIdx = -1;
+    editingTaskId = null;
+    render();
+  }
+
+  function deleteTask(id) {
+    disarmReset();
+    disarmRemovePerson();
+    const index = state.tasks.findIndex(t => t.id === id);
+    if (index === -1) return;
+    const [removed] = state.tasks.splice(index, 1);
+    if (editingTaskId === id) editingTaskId = null;
+    setStatus(
+      `Deleted "${removed.name}".`,
+      'info',
+      {
+        label: 'Undo',
+        onClick: () => {
+          if (!state.people.includes(removed.who)) {
+            if (state.people.length) removed.who = state.people[0];
+            else state.people.push(removed.who);
+          }
+          const insertAt = Math.min(index, state.tasks.length);
+          state.tasks.splice(insertAt, 0, removed);
+          triggerFlash(removed.who, removed.id);
+          setStatus(`Restored "${removed.name}".`, 'success');
+          render();
+        },
+      },
+      6500
+    );
+    render();
+  }
+
+  function autoBalancePending() {
+    disarmReset();
+    disarmRemovePerson();
+    if (state.people.length < 2) {
+      setStatus('Add at least 2 teammates to auto-balance.', 'warn');
+      return;
+    }
+    const pending = state.tasks.filter(t => !t.done);
+    if (!pending.length) {
+      setStatus('No pending tasks left to balance.', 'info');
+      return;
+    }
+
+    const beforeSpread = getSpread(state.people.map(p => getStats(p).total));
+    const prevAssignments = new Map(pending.map(t => [t.id, t.who]));
+
+    // Start from completed task loads only.
+    const runningStats = new Map(state.people.map(p => {
+      const doneTasks = state.tasks.filter(t => t.who === p && t.done);
+      return [p, {
+        total: doneTasks.reduce((a, t) => a + t.size, 0),
+        count: doneTasks.length,
+      }];
+    }));
+
+    // Largest pending tasks first (greedy LPT approximation).
+    const sortedPending = [...pending].sort((a, b) => b.size - a.size || a.createdAt - b.createdAt);
+    let moved = 0;
+
+    for (const t of sortedPending) {
+      const picked = pickNextAssignee(runningStats);
+      if (t.who !== picked.name) moved += 1;
+      t.who = picked.name;
+      state.lastAssignedIdx = picked.idx;
+      const st = runningStats.get(picked.name);
+      st.total += t.size;
+      st.count += 1;
+    }
+
+    const afterSpread = getSpread(state.people.map(p => getStats(p).total));
+    if (moved === 0 && afterSpread === beforeSpread) {
+      setStatus('Already as balanced as possible.', 'success');
+    } else {
+      setStatus(
+        `Balanced ${pending.length} pending task${pending.length === 1 ? '' : 's'} (${moved} moved). Spread: ±${beforeSpread} → ±${afterSpread} pt.`,
+        'success',
+        {
+          label: 'Undo',
+          onClick: () => {
+            for (const t of state.tasks) {
+              if (prevAssignments.has(t.id)) t.who = prevAssignments.get(t.id);
+            }
+            setStatus('Previous assignments restored.', 'info');
+            render();
+          },
+        },
+        6500
+      );
+    }
+    render();
+  }
+
+  // Event listeners
+  $('themeBtn').onclick = () => {
+    const nextIdx = (THEMES.indexOf(state.theme) + 1) % THEMES.length;
+    state.theme = THEMES[nextIdx];
+    render();
+  };
+
+  $('statusAction').onclick = () => {
+    if (typeof undoPayload === 'function') {
+      const fn = undoPayload;
+      undoPayload = null;
+      fn();
+    }
+  };
+
+  $('memberForm').onsubmit = e => {
+    e.preventDefault();
+    disarmReset();
+    disarmRemovePerson();
+    const input = $('memberName');
+    const name = input.value.trim();
+    if (!name) {
+      setStatus('Enter a teammate name first.', 'error');
+      input.focus();
+      return;
+    }
+    if (state.people.some(p => p.toLowerCase() === name.toLowerCase())) {
+      setStatus(`"${name}" is already on the team.`, 'warn');
+      input.select();
+      return;
+    }
+    state.people.push(name);
+    input.value = '';
+    triggerFlash(name);
+    setStatus(`Added ${name} to the team.`, 'success');
+    render();
+    input.focus();
+  };
+
+  $('taskAssignee').onchange = () => renderSummary();
+
+  $('taskForm').onsubmit = e => {
+    e.preventDefault();
+    disarmReset();
+    disarmRemovePerson();
+    const input = $('taskName');
+    const name = input.value.trim();
+    if (!state.people.length) {
+      setStatus('Add a teammate first.', 'warn');
+      $('memberName').focus();
+      return;
+    }
+    if (!name) {
+      setStatus('Enter a task description.', 'error');
+      input.focus();
+      return;
+    }
+
+    const size = Number($('taskSize').value);
+    const chosen = $('taskAssignee').value;
+    let who = chosen;
+
+    if (chosen === '__auto__' || !state.people.includes(chosen)) {
+      const picked = pickNextAssignee();
+      who = picked.name;
+      state.lastAssignedIdx = picked.idx;
+    } else {
+      state.lastAssignedIdx = state.people.indexOf(chosen);
+    }
+
+    const task = {
+      id: uid(),
+      name,
+      size: [1, 2, 3].includes(size) ? size : 1,
+      who,
+      done: false,
+      createdAt: Date.now(),
+    };
+    state.tasks.push(task);
+    input.value = '';
+    triggerFlash(who, task.id);
+    setStatus(`"${name}" (${task.size} pt${task.size === 1 ? '' : 's'}) assigned to ${who}.`, 'success');
+    render();
+    input.focus();
+  };
+
+  $('balanceBtn').onclick = autoBalancePending;
+
+  $('demoBtn').onclick = () => {
+    disarmReset();
+    disarmRemovePerson();
+    if (state.tasks.length) {
+      setStatus('Clear existing tasks with "Start new project" first.', 'warn');
+      return;
+    }
+    if (!state.people.length) {
+      state.people = ['Member 1', 'Member 2', 'Member 3'];
+      state.lastAssignedIdx = -1;
+    }
+    const runningStats = new Map(state.people.map(p => [p, getStats(p)]));
+    for (const [name, size] of EXAMPLE_TASKS) {
+      const picked = pickNextAssignee(runningStats);
+      state.tasks.push({
+        id: uid(),
+        name,
+        size,
+        who: picked.name,
+        done: false,
+        createdAt: Date.now(),
+      });
+      state.lastAssignedIdx = picked.idx;
+      const st = runningStats.get(picked.name);
+      st.total += size;
+      st.count += 1;
+    }
+    setStatus(`Loaded ${EXAMPLE_TASKS.length} example tasks fairly across ${state.people.length} teammates.`, 'success');
+    render();
+  };
+
+  $('resetBtn').onclick = () => {
+    disarmRemovePerson();
+    if (!state.people.length && !state.tasks.length) {
+      setStatus('Project is already empty.', 'info');
+      return;
+    }
+    if (!resetArmed) {
+      resetArmed = true;
+      let secs = 4;
+      const btn = $('resetBtn');
+      btn.classList.add('btn-danger-armed');
+      btn.textContent = `Tap again to clear (${secs}s)`;
+      setStatus('Reset armed — tap again to erase all teammates and tasks.', 'warn', null, 4200);
+      resetCountdown = setInterval(() => {
+        secs -= 1;
+        if (secs > 0 && resetArmed) {
+          btn.textContent = `Tap again to clear (${secs}s)`;
+        }
+      }, 1000);
+      resetTimer = setTimeout(() => {
+        disarmReset();
+        setStatus('Reset cancelled.', 'info', null, 2200);
+      }, 4000);
+      return;
+    }
+    const theme = state.theme;
+    disarmReset();
+    state = defaultState();
+    state.theme = theme;
+    statusFilter = 'all';
+    personFilter = '__all__';
+    editingTaskId = null;
+    editingTitle = false;
+    setStatus('Started a new project.', 'info');
+    render();
+  };
+
+  $('filterBar').addEventListener('click', e => {
+    const btn = e.target.closest('[data-filter]');
+    if (!btn) return;
+    statusFilter = btn.dataset.filter;
+    renderTasks();
+  });
+
+  $('personFilter').onchange = e => {
+    personFilter = e.target.value;
+    renderTasks();
+  };
+
+  $('editTitleBtn').onclick = () => {
+    editingTitle = true;
+    $('titleInput').value = state.title;
+    renderSummary();
+    setTimeout(() => $('titleInput').select(), 0);
+  };
+
+  $('cancelTitleBtn').onclick = () => {
+    editingTitle = false;
+    renderSummary();
+  };
+
+  $('titleForm').onsubmit = e => {
+    e.preventDefault();
+    const val = $('titleInput').value.trim();
+    state.title = val ? val.slice(0, 48) : 'Group Project';
+    editingTitle = false;
+    setStatus(`Renamed project to "${state.title}".`, 'success');
+    render();
+  };
+
+  $('titleForm').onkeydown = e => {
+    if (e.key === 'Escape') {
+      editingTitle = false;
+      renderSummary();
+    }
+  };
+
+  $('copyBtn').onclick = async () => {
+    const text = buildReceiptText();
+    try {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        await navigator.clipboard.writeText(text);
+        setStatus('Receipt summary copied to clipboard.', 'success');
+        return;
+      }
+      throw new Error('Clipboard API unavailable');
+    } catch (e) {
+      // Fallback for non-HTTPS or sandboxed frames.
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.append(ta);
+      ta.select();
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) {}
+      ta.remove();
+      setStatus(
+        ok ? 'Receipt summary copied to clipboard.' : 'Could not copy automatically — use Download .txt instead.',
+        ok ? 'success' : 'warn'
+      );
+    }
+  };
+
+  $('downloadBtn').onclick = () => {
+    const text = buildReceiptText();
+    const slug = state.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'project';
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `fair-share-${slug}.txt`;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus(`Downloaded fair-share-${slug}.txt.`, 'success');
+  };
+
+  $('printBtn').onclick = () => {
+    window.print();
+  };
+
+  render();
+})();
+</script>
+</body>
+</html>
